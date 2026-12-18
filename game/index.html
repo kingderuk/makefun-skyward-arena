@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SKYWARD ARENA — Tournament of the Five Winds</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #1e293b;
+    background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 34%, #fef9c3 68%, #fde68a 100%);
+    min-height: 100vh; overflow: hidden;
+  }
+  .cloud { position: fixed; font-size: 90px; opacity: .55; pointer-events: none; animation: drift 46s linear infinite; }
+  @keyframes drift { from { transform: translateX(-18vw); } to { transform: translateX(112vw); } }
+  #app { position: relative; width: 1280px; height: 720px; margin: 0 auto; }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; }
+  .screen.on { display: flex; }
+
+  /* ---------- title / campaign ---------- */
+  h1.logo {
+    margin-top: 42px; font-size: 84px; letter-spacing: 3px; color: #fff;
+    text-shadow: 0 3px 0 #0284c7, 0 6px 0 #0369a1, 0 12px 28px rgba(2,132,199,.55);
+  }
+  .tagline { font-size: 24px; font-weight: bold; color: #075985; margin: 4px 0 20px; }
+  .rivals { display: flex; gap: 14px; }
+  .rival {
+    width: 208px; padding: 16px 10px 14px; border-radius: 18px; text-align: center; cursor: pointer;
+    background: rgba(255,255,255,.92); border: 4px solid #38bdf8; box-shadow: 0 8px 20px rgba(2,132,199,.35);
+    transition: transform .12s;
+  }
+  .rival:hover { transform: translateY(-6px) scale(1.03); }
+  .rival .face { font-size: 58px; line-height: 1.1; }
+  .rival .rname { font-size: 19px; font-weight: bold; }
+  .rival .rtitle { font-size: 13px; color: #64748b; font-weight: bold; }
+  .rival .rhp { font-size: 17px; font-weight: bold; color: #dc2626; margin-top: 4px; }
+  .rival .rquote { font-size: 13px; font-style: italic; color: #475569; margin-top: 6px; min-height: 32px; }
+  .rival.beaten { border-color: #22c55e; }
+  .rival .crown { font-size: 20px; }
+  .menurow { display: flex; gap: 14px; margin-top: 22px; }
+  button.big {
+    font: inherit; font-size: 21px; font-weight: bold; cursor: pointer; color: #fff;
+    background: linear-gradient(180deg, #fb923c, #ea580c); border: 3px solid #fff; border-radius: 999px;
+    padding: 12px 34px; box-shadow: 0 6px 16px rgba(234,88,12,.5);
+  }
+  button.big:hover { filter: brightness(1.1); }
+  button.big.alt { background: linear-gradient(180deg, #38bdf8, #0284c7); box-shadow: 0 6px 16px rgba(2,132,199,.5); }
+  .goal { margin-top: 16px; font-size: 18px; font-weight: bold; color: #075985;
+    background: rgba(255,255,255,.85); border-radius: 999px; padding: 8px 26px; }
+
+  /* ---------- duel table ---------- */
+  #duel { padding: 10px 18px; }
+  .hero {
+    display: flex; align-items: center; gap: 14px; width: 100%;
+    background: rgba(255,255,255,.88); border-radius: 16px; padding: 6px 18px;
+    border: 3px solid rgba(2,132,199,.35);
+  }
+  .hero .face { font-size: 38px; }
+  .hero .hname { font-size: 22px; font-weight: bold; }
+  .hero .hsub { font-size: 13px; color: #64748b; font-weight: bold; }
+  .hpbar { flex: 1; height: 26px; background: #e2e8f0; border-radius: 999px; overflow: hidden; border: 2px solid #94a3b8; }
+  .hpfill { height: 100%; background: linear-gradient(90deg, #22c55e, #84cc16); transition: width .35s; }
+  .hpfill.low { background: linear-gradient(90deg, #ef4444, #f97316); }
+  .hpnum { font-size: 34px; font-weight: bold; color: #dc2626; min-width: 92px; text-align: center; }
+  .mana { font-size: 21px; font-weight: bold; color: #0369a1; min-width: 150px; }
+  .mana .gem { color: #0ea5e9; } .mana .spent { color: #cbd5e1; }
+  .deckcount { font-size: 16px; font-weight: bold; color: #64748b; }
+  .board {
+    display: flex; justify-content: center; align-items: center; gap: 12px;
+    width: 100%; height: 140px; margin: 6px 0; border-radius: 18px;
+    background: rgba(255,255,255,.38); border: 3px dashed rgba(2,132,199,.4);
+  }
+  .board .zonelabel { position: absolute; font-size: 13px; font-weight: bold; letter-spacing: 3px; color: rgba(7,89,133,.55); }
+  #midbar { display: flex; align-items: center; gap: 16px; width: 100%; height: 52px; }
+  #turnpill {
+    font-size: 21px; font-weight: bold; color: #fff; border-radius: 999px; padding: 8px 26px;
+    background: linear-gradient(180deg, #22c55e, #16a34a); box-shadow: 0 4px 12px rgba(22,163,74,.5); white-space: nowrap;
+  }
+  #turnpill.foe { background: linear-gradient(180deg, #f87171, #dc2626); box-shadow: 0 4px 12px rgba(220,38,38,.5); }
+  #log { flex: 1; font-size: 16px; font-weight: bold; color: #075985; background: rgba(255,255,255,.8);
+    border-radius: 12px; padding: 8px 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #endturn {
+    font: inherit; font-size: 21px; font-weight: bold; cursor: pointer; color: #fff; white-space: nowrap;
+    background: linear-gradient(180deg, #fb923c, #ea580c); border: 3px solid #fff; border-radius: 999px; padding: 10px 30px;
+    box-shadow: 0 5px 14px rgba(234,88,12,.55);
+  }
+  #endturn:disabled { filter: grayscale(.8); opacity: .55; cursor: default; }
+  #power {
+    font: inherit; font-size: 16px; font-weight: bold; cursor: pointer; color: #075985; white-space: nowrap;
+    background: #e0f2fe; border: 3px solid #38bdf8; border-radius: 999px; padding: 8px 18px;
+  }
+  #power:disabled { opacity: .45; cursor: default; }
+
+  /* ---------- cards ---------- */
+  .card {
+    position: relative; width: 128px; height: 158px; border-radius: 14px; flex: none;
+    background: #fff; border: 4px solid #94a3b8; box-shadow: 0 6px 14px rgba(15,23,42,.28);
+    display: flex; flex-direction: column; align-items: center; padding-top: 20px;
+  }
+  .card .art { font-size: 52px; line-height: 1.05; }
+  .card .cname { font-size: 13px; font-weight: bold; text-align: center; padding: 0 4px; line-height: 1.1; }
+  .card .ctext { font-size: 11px; color: #475569; text-align: center; padding: 2px 6px; line-height: 1.15; }
+  .card .cost {
+    position: absolute; top: -12px; left: -12px; width: 42px; height: 42px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #7dd3fc, #0284c7); color: #fff;
+    font-size: 26px; font-weight: bold; display: flex; align-items: center; justify-content: center;
+    border: 3px solid #fff; box-shadow: 0 3px 8px rgba(2,132,199,.6); z-index: 2;
+  }
+  .card .suit { position: absolute; top: 2px; right: 8px; font-size: 22px; font-weight: bold; }
+  .card .stats { position: absolute; bottom: -12px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 2px; }
+  .card .atk, .card .chp {
+    width: 44px; height: 44px; border-radius: 50%; color: #fff; font-size: 27px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center; border: 3px solid #fff;
+  }
+  .card .atk { background: radial-gradient(circle at 35% 30%, #fbbf24, #d97706); }
+  .card .chp { background: radial-gradient(circle at 35% 30%, #f87171, #dc2626); }
+  .card .chp.hurt { background: radial-gradient(circle at 35% 30%, #fda4af, #be123c); }
+  .card .kw {
+    position: absolute; bottom: 44px; font-size: 11px; font-weight: bold; letter-spacing: 1px;
+    background: #78350f; color: #fde68a; border-radius: 999px; padding: 2px 10px;
+  }
+  .card.ally { width: 112px; height: 130px; }
+  .card.ally .art { font-size: 34px; }
+  .card.ready { outline: 4px solid #22c55e; outline-offset: 2px; animation: pulse 1s ease-in-out infinite alternate; cursor: pointer; }
+  @keyframes pulse { from { box-shadow: 0 0 6px #22c55e; } to { box-shadow: 0 0 22px #22c55e; } }
+  .card.selected { outline: 5px solid #f59e0b; outline-offset: 2px; transform: translateY(-10px); }
+  .card.targetable { outline: 4px solid #ef4444; outline-offset: 2px; cursor: crosshair; }
+  .card.warded::after { content: "🛡"; position: absolute; top: 24px; left: 6px; font-size: 22px; }
+  .card.justplayed { animation: land .25s ease-out; }
+  @keyframes land { from { transform: translateY(-46px) scale(1.18); } to { transform: none; } }
+  #hand { display: flex; justify-content: center; gap: 10px; width: 100%; height: 162px; align-items: flex-end; padding-bottom: 16px; }
+  #hand .card { transition: transform .12s; width: 118px; height: 146px; }
+  #hand .card .art { font-size: 44px; }
+  #hand .card.playable { cursor: pointer; outline: 4px solid #22c55e; outline-offset: 1px; }
+  #hand .card.playable:hover { transform: translateY(-16px) scale(1.06); z-index: 3; }
+  #hand .card.unplayable { filter: saturate(.45) brightness(.92); }
+  .back {
+    width: 52px; height: 72px; border-radius: 10px; flex: none;
+    background: repeating-linear-gradient(45deg, #0284c7 0 10px, #38bdf8 10px 20px);
+    border: 4px solid #fff; box-shadow: 0 5px 12px rgba(2,132,199,.5);
+    display: flex; align-items: center; justify-content: center; font-size: 34px; color: #fff;
+  }
+  #foehand { display: flex; gap: 6px; }
+
+  /* ---------- overlays ---------- */
+  .overlay {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(7,89,133,.45); z-index: 10;
+  }
+  .overlay.on { display: flex; }
+  .panel {
+    background: #fff; border-radius: 24px; border: 5px solid #38bdf8; padding: 30px 44px;
+    text-align: center; box-shadow: 0 18px 44px rgba(7,89,133,.5); max-width: 980px;
+    animation: pop .35s cubic-bezier(.2,1.6,.4,1);
+  }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  .panel h2 { font-size: 56px; color: #0284c7; }
+  .panel p { font-size: 20px; margin: 10px 0 18px; color: #334155; }
+  .panel .row { display: flex; gap: 14px; justify-content: center; }
+  .helpgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 34px; text-align: left; font-size: 18px; margin: 14px 0 20px; }
+  #collection { overflow-y: auto; padding: 26px 40px; }
+  #collection h2 { font-size: 44px; color: #fff; text-shadow: 0 3px 0 #0284c7, 0 8px 20px rgba(2,132,199,.5); }
+  .grid { display: flex; flex-wrap: wrap; gap: 22px 16px; justify-content: center; margin: 26px 0; }
+  .floatdmg {
+    position: absolute; font-size: 40px; font-weight: bold; color: #dc2626; z-index: 9;
+    text-shadow: 0 2px 0 #fff; animation: floatup 1s ease-out forwards; pointer-events: none;
+  }
+  @keyframes floatup { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-64px); opacity: 0; } }
+  .shake { animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+</style>
+</head>
+<body>
+<div class="cloud" style="top:26px; animation-delay:-8s">☁️</div>
+<div class="cloud" style="top:150px; animation-delay:-26s; font-size:64px">☁️</div>
+<div class="cloud" style="top:520px; animation-delay:-38s; font-size:110px">☁️</div>
+<div id="app">
+
+  <section id="title" class="screen on">
+    <h1 class="logo">SKYWARD ARENA</h1>
+    <div class="tagline">⚔️ Tournament of the Five Winds — a sky-high card battler ⚔️</div>
+    <div class="rivals" id="rivals"></div>
+    <div class="menurow">
+      <button class="big" id="btn-campaign">🏆 Start Campaign</button>
+      <button class="big alt" id="btn-free">🎲 Free Duel</button>
+      <button class="big alt" id="btn-collection">🃏 Card Collection</button>
+      <button class="big alt" id="btn-help">❓ How to Play</button>
+    </div>
+    <div class="goal">🎯 Goal: knock the rival hero to 0 health. Same-suit combos trigger HARMONY +1/+1!</div>
+  </section>
+
+  <section id="collection" class="screen">
+    <h2>🃏 Card Collection — 21 cards, 4 wind-suits</h2>
+    <div class="grid" id="collection-grid"></div>
+    <button class="big" id="btn-back">⬅ Back to Arena</button>
+  </section>
+
+  <section id="duel" class="screen">
+    <div class="hero" id="foehero"></div>
+    <div class="board" id="foeboard" style="position:relative"><span class="zonelabel">RIVAL'S LINE</span></div>
+    <div id="midbar">
+      <div id="turnpill">Your turn</div>
+      <div id="log"></div>
+      <button id="power">💨 Gust Power · 2 mana</button>
+      <button id="endturn">End Turn ➜</button>
+    </div>
+    <div class="board" id="youboard" style="position:relative"><span class="zonelabel">YOUR LINE</span></div>
+    <div class="hero" id="youhero"></div>
+    <div id="hand"></div>
+  </section>
+
+  <div class="overlay" id="help">
+    <div class="panel">
+      <h2>❓ How to Play</h2>
+      <p><b>Goal:</b> reduce the rival hero to 0 health before they do the same to you.</p>
+      <div class="helpgrid">
+        <div>💎 <b>Mana</b> grows by 1 each turn — spend it on cards.</div>
+        <div>☀☁✿⚡ <b>Harmony:</b> 2nd card of a suit in a turn gets +1/+1.</div>
+        <div>🟢 <b>Green ring</b> = ready. Click it, then click a target.</div>
+        <div>🛡 <b>GUARD</b> must be attacked first · <b>SWIFT</b> attacks at once.</div>
+        <div>🩸 <b>DRAIN</b> heals your hero · <b>WARD</b> blocks the first hit.</div>
+        <div>⌨️ <b>Keys:</b> 1–9 play card · E end turn · P hero power · M mute.</div>
+      </div>
+      <div class="row"><button class="big" id="btn-help-close">Got it — to the Arena!</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="gameover">
+    <div class="panel">
+      <h2 id="go-title">★ VICTORY ★</h2>
+      <p id="go-text"></p>
+      <div class="row">
+        <button class="big" id="btn-next">Next Rival ➜</button>
+        <button class="big alt" id="btn-rematch">↻ Rematch</button>
+        <button class="big alt" id="btn-menu">🏠 Arena Menu</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script src="src/cards.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/ai.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/render.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
